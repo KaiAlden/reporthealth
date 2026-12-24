@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.core.limits import DEFAULT_CHAT_HISTORY_MESSAGES, DEFAULT_CHAT_MAX_TOKENS
 
 
+# 运行配置由环境变量或 .env 注入；留空表示对应存储/密钥未配置。
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -41,10 +42,12 @@ class Settings(BaseSettings):
 
     @property
     def redis_configured(self) -> bool:
+        # 只有显式填写主机才视为启用 Redis，纯空白字符串不算。
         return bool(self.redis_host.strip())
 
     @property
     def mysql_configured(self) -> bool:
+        # 主机、用户、数据库名三项齐全才认为 MySQL 可用。
         return bool(
             self.mysql_host.strip()
             and self.mysql_user.strip()
@@ -66,4 +69,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    # 同进程内复用配置实例，避免每个请求重复读取 .env。
     return Settings()

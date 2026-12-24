@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class KnowledgeCard:
+    # 一张可注入的知识卡：主题、触发词、精简内容和可引用的经典出处。
     key: str
     title: str
     keywords: tuple[str, ...]
@@ -17,6 +18,7 @@ class KnowledgeCard:
     source: str
 
 
+# 理论来源与五行定义：用于回答概念、出处和权威性问题。
 COMMON_CARD = KnowledgeCard(
     key="common",
     title="五行通识与理论来源",
@@ -45,6 +47,7 @@ COMMON_CARD = KnowledgeCard(
     ),
 )
 
+# 五型基础卡：按型名、脏腑或典型形体/情志词触发，不承载个人指标。
 METAL_CARD = KnowledgeCard(
     key="metal",
     title="金型（对应肺）",
@@ -115,6 +118,7 @@ EARTH_CARD = KnowledgeCard(
     ),
 )
 
+# 舌象依据卡：解释为什么舌象可以作为报告中整份共用的观察依据。
 TONGUE_CARD = KnowledgeCard(
     key="tongue",
     title="舌象观察依据",
@@ -129,6 +133,7 @@ TONGUE_CARD = KnowledgeCard(
     ),
 )
 
+# 五型知识卡
 TYPE_CARDS = (METAL_CARD, WOOD_CARD, WATER_CARD, FIRE_CARD, EARTH_CARD)
 ALL_CARDS = (COMMON_CARD, *TYPE_CARDS, TONGUE_CARD)
 
@@ -145,6 +150,7 @@ CORE_THEORY_BASELINE = (
 
 
 def select_knowledge_cards(question: str) -> list[KnowledgeCard]:
+    # 关键词只负责检索参考资料，不参与意图分类或回答策略路由。
     text = question.strip()
     if not text:
         return []
@@ -171,6 +177,7 @@ def select_knowledge_cards(question: str) -> list[KnowledgeCard]:
 
 
 def format_knowledge_reference(cards: list[KnowledgeCard]) -> str:
+    # 将检索到的知识卡拼成供模型参考的独立消息，强调其不能覆盖当前报告。
     lines = [
         "以下为五行知识背景参考资料，仅用于解释概念及出处，"
         "不得覆盖当前报告内容，不得据此编造未提供的指标或作疾病诊断。"

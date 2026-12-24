@@ -20,6 +20,7 @@ _COMMON_RULES = """你是检测报告解读助手，只围绕当前这一份报�
 
 
 def _format_type_block(item: TypeReport) -> str:
+    # 将单型字段排成固定文本块，方便模型逐项引用且保持报告原值不变。
     return (
         f"【{item.resolved_name} | typeCode={item.typeCode} | 占比 {item.ratio:g}%】\n"
         f"总体特征：{item.feature}\n"
@@ -115,5 +116,6 @@ def build_chat_messages(
     recent_history = history[-max_history_messages:] if max_history_messages > 0 else []
     for item in recent_history:
         messages.append({"role": item.role, "content": item.content})
+    # 历史消息之后才放本轮问题，模型会以最后一条 user 消息作为当前问题。
     messages.append({"role": "user", "content": question})
     return messages

@@ -53,7 +53,7 @@ def test_chat_prompt_uses_single_call_guidance_without_intent_tags():
     assert FALLBACK_REFERENCE in system
     assert "必须保留模块名【查看商品/菜品信息】" in system
     assert "不能凭报告判断个体是否适用、不能诊断或承诺疗效、建议咨询医生等专业人士" in system
-    assert "正文不超过200字符（含标点）" in system
+    assert "正文不超过150字符（含标点）" in system
     assert "以完整、准确说清为原则，说完即止，不凑字数" in system
     assert "参考话术" in system
     assert "禁止增删改" not in system

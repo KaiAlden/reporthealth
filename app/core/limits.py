@@ -15,7 +15,7 @@ _SENTENCE_END_RE = re.compile(r"[。！？!?；;](?:[”’」』）》】\]]*)"
 
 
 def next_sentence_end(text: str) -> int:
-    """返回第一处完整句末的位置；没有句末标点时返回 -1。"""
+    """返回第一处完整句末的位置（可直接用于切片）；没有句末标点时返回 -1。"""
     match = _SENTENCE_END_RE.search(text)
     return match.end() if match is not None else -1
 

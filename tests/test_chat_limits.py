@@ -29,7 +29,7 @@ def start_overview(client):
     [PRODUCT_GUIDE_REFERENCE, MEDICAL_SAFETY_REFERENCE, FALLBACK_REFERENCE],
 )
 def test_reference_replies_fit_the_character_limit(reference):
-    assert MAX_CHAT_ANSWER_CHARS == 200
+    assert MAX_CHAT_ANSWER_CHARS == 150
     assert len(reference) <= MAX_CHAT_ANSWER_CHARS
 
 

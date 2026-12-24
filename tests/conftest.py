@@ -13,6 +13,7 @@ from app.storage.conversation import ConversationRecord
 
 
 SAMPLE_REPORT = {
+    # 测试夹具统一使用一份五型齐全的报告，覆盖导型、兼夹型和轻度型。
     "reportId": "report-001",
     "tongue": "舌色淡红，苔状斑驳苔，苔质白腻苔、白苔，其它非裂纹舌、非胖大舌、齿痕、舌面不平",
     "types": [
@@ -81,6 +82,7 @@ SAMPLE_REPORT = {
 
 
 class FakeRepository:
+    # 用内存字典模拟 Redis/MySQL 会话读写，避免测试依赖外部服务。
     def __init__(self):
         self.records: dict[str, ConversationRecord] = {}
 
@@ -94,12 +96,16 @@ class FakeRepository:
 
 
 class FakeLLM:
+    # 可编程的假模型：默认逐字流式返回，并允许用例注入长回答或指定停止原因。
     def __init__(self):
         self.calls = 0
         self.requests = []
         self.next_chat_reply = None
         self.next_overview_reply = None
         self.last_yielded = 0
+        self.next_finish_reason = "stop"
+        self.next_input_tokens = None
+        self.next_output_tokens = None
 
     def _reply_text(self, messages):
         last = messages[-1]["content"]
@@ -129,6 +135,12 @@ class FakeLLM:
         for char in text:
             self.last_yielded += 1
             yield char
+        # 模拟供应商在最后一个 chunk 中返回 stop reason 和可选 usage。
+        stats = options.get("stats")
+        if stats is not None:
+            stats.finish_reason = self.next_finish_reason
+            stats.input_tokens = self.next_input_tokens
+            stats.output_tokens = self.next_output_tokens
 
 
 @pytest.fixture

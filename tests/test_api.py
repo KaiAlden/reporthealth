@@ -2,6 +2,7 @@ from tests.conftest import SAMPLE_REPORT
 
 
 def test_overview_then_reopen_returns_history(client):
+    # 首次使用生成总览，同一 reportId 再次打开只返回已保存历史。
     first = client.post("/api/report-interpret/overview", json=SAMPLE_REPORT)
     assert first.status_code == 200
     first_data = first.json()
@@ -18,6 +19,7 @@ def test_overview_then_reopen_returns_history(client):
 
 
 def test_chat_keeps_multi_turn_memory(client):
+    # 每轮对话应追加 user/assistant 两条消息，历史不丢。
     client.post("/api/report-interpret/overview", json=SAMPLE_REPORT)
     first = client.post(
         "/api/report-interpret/chat",
@@ -36,6 +38,7 @@ def test_chat_keeps_multi_turn_memory(client):
 
 
 def test_chat_requires_overview_first(client):
+    # 未建立报告会话就追问，应被业务层拒绝。
     response = client.post(
         "/api/report-interpret/chat",
         json={"reportId": "missing", "question": "水型代表什么？"},
@@ -45,6 +48,7 @@ def test_chat_requires_overview_first(client):
 
 
 def test_overview_rejects_incomplete_types(client):
+    # 总览要求完整五型，少一个类型即参数校验失败。
     payload = dict(SAMPLE_REPORT)
     payload["types"] = SAMPLE_REPORT["types"][:4]
     response = client.post("/api/report-interpret/overview", json=payload)
@@ -52,6 +56,7 @@ def test_overview_rejects_incomplete_types(client):
 
 
 def test_stream_overview(client):
+    # 流式总览返回 SSE，内容包含正文和 done 结束事件。
     response = client.post(
         "/api/report-interpret/overview",
         json={**SAMPLE_REPORT, "stream": True},

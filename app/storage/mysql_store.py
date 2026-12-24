@@ -16,6 +16,7 @@ class MySQLStore:
         self.session_factory: async_sessionmaker[AsyncSession] | None = None
 
     async def connect(self) -> None:
+        # 启动时创建异步引擎并按 ORM 定义补建缺失的表。
         if not self.settings.mysql_configured:
             return
         self.engine = create_async_engine(
@@ -39,6 +40,7 @@ class MySQLStore:
         return self.session_factory
 
     async def get(self, report_id: str) -> ConversationRecord | None:
+        # 主表取报告快照，消息表按自增顺序展开为统一会话模型。
         session_factory = self._require_session_factory()
         async with session_factory() as session:
             conversation = await session.scalar(
@@ -60,6 +62,7 @@ class MySQLStore:
             )
 
     async def save(self, record: ConversationRecord) -> None:
+        # 报告用幂等 upsert 更新，消息只追加快照之后新增的部分。
         session_factory = self._require_session_factory()
         async with session_factory() as session:
             stmt = insert(ReportConversation).values(
@@ -78,6 +81,7 @@ class MySQLStore:
                     )
                 ).all()
             )
+            # 依赖“历史只追加、不修改不删除”的约定，切片取新增消息避免重复插入。
             new_messages = record.messages[existing_count:]
             for item in new_messages:
                 session.add(

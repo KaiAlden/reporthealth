@@ -29,7 +29,7 @@ def test_overview_prompt_has_total_target_and_section_budgets():
     assert "每型不超过 80 字符" in system
     assert "每型不超过 40 字符" in system
     assert "综合养护" in system and "不超过 80 字符" in system
-    assert "结尾说明可以继续追问本报告相关内容，不超过 25 字符" in system
+    assert "结尾说明可以继续询问本报告相关内容，不超过 25 字符" in system
     assert "概括一句并入该型解读，不另设商品汇总" in system
     assert "不要主动提示点击【查看商品/菜品信息】" in system
     assert "五型都要解读" in system

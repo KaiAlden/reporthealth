@@ -6,10 +6,12 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 class Base(DeclarativeBase):
+    # SQLAlchemy 2.0 声明式模型基类。
     pass
 
 
 class ReportConversation(Base):
+    # 每份报告一行，保存报告原始结构及创建/更新时间。
     __tablename__ = "report_conversation"
     __table_args__ = {
         "comment": "报告解读对话主表：记录每份报告对应的对话及报告快照",
@@ -45,6 +47,7 @@ class ReportConversation(Base):
 
 
 class ReportMessage(Base):
+    # 每轮消息一行，按自增 ID 排序即可还原对话顺序。
     __tablename__ = "report_message"
     __table_args__ = {
         "comment": "报告解读消息明细表：按顺序记录总览与多轮问答内容",
