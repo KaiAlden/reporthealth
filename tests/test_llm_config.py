@@ -27,3 +27,38 @@ def test_cloud_model_sends_api_key_header():
     )
     client = LLMClient(settings)
     assert client._headers()["Authorization"] == "Bearer sk-xxx"
+
+
+def test_llm_payload_supports_chat_model_and_output_limit():
+    settings = Settings(
+        llm_base_url="https://example.com/v1",
+        llm_model="overview-model",
+    )
+    client = LLMClient(settings)
+
+    payload = client._payload(
+        [{"role": "user", "content": "你好"}],
+        model="fast-chat-model",
+        max_tokens=450,
+    )
+
+    assert payload["model"] == "fast-chat-model"
+    assert payload["stream"] is True
+    assert payload["max_tokens"] == 450
+    assert settings.llm_chat_model == ""
+    assert settings.llm_chat_max_tokens == 450
+    assert settings.chat_history_messages == 8
+
+
+def test_overview_payload_uses_default_model_and_no_token_cap():
+    settings = Settings(
+        llm_base_url="https://example.com/v1",
+        llm_model="overview-model",
+    )
+    client = LLMClient(settings)
+
+    payload = client._payload([])
+
+    assert payload["model"] == "overview-model"
+    assert payload["stream"] is True
+    assert "max_tokens" not in payload

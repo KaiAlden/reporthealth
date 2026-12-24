@@ -1,8 +1,8 @@
-"""五行知识背景精简卡与按需匹配。
+"""五行理论知识的分层运行时资料。
 
-完整版文档见 docs/five-elements-knowledge.md，本文件只存运行时用的
-精简卡片：用户问到五行通识或某一型含义时，才把命中的卡片注入
-追问提示词；总览和普通报告追问不注入，避免冲淡当前报告结论。
+完整版文档见 docs/five-elements-knowledge.md，只作维护和核对底稿，不直接注入。
+运行时由“常驻核心理论基线 + 按问题命中的精简知识卡”两层组成：
+基线保证整体评价类问题始终有理论依据，知识卡补充具体类型、舌象和出处细节。
 """
 
 from dataclasses import dataclass
@@ -129,41 +129,19 @@ TONGUE_CARD = KnowledgeCard(
     ),
 )
 
-BALANCE_CARD = KnowledgeCard(
-    key="balance",
-    title="五行占比是否越平均越好与最佳状态",
-    keywords=(
-        "越平均越好",
-        "平均越好",
-        "平均吗",
-        "平衡",
-        "最好的情况",
-        "最好状态",
-        "理想比例",
-        "正常比例",
-        "越高越好",
-        "占比高好",
-        "占比低",
-        "要补吗",
-        "需要补",
-    ),
-    content=(
-        "五行占比不是越平均越好，也没有“各占20%最好”的固定标准，不能把占比"
-        "当成健康评分。每个人先天禀赋不同，本来就会有主导倾向；真正理想的状态"
-        "是整体调和、无太过也无不及，判断重点看报告中是否出现明显偏颇与不适表现，"
-        "低占比也不需要硬补。"
-    ),
-    source=(
-        "《素问·六节藏象论》：平气何如？无过者也；"
-        "《素问·生气通天论》：阴平阳秘，精神乃治；"
-        "《灵枢·阴阳二十五人》：先立五形，金木水火土，形色相得者为协调良好。"
-    ),
-)
-
 TYPE_CARDS = (METAL_CARD, WOOD_CARD, WATER_CARD, FIRE_CARD, EARTH_CARD)
-ALL_CARDS = (COMMON_CARD, *TYPE_CARDS, TONGUE_CARD, BALANCE_CARD)
+ALL_CARDS = (COMMON_CARD, *TYPE_CARDS, TONGUE_CARD)
 
-MAX_CARDS = 4
+# 单轮最多补充三张知识卡，避免输入过长稀释当前答案。
+MAX_CARDS = 3
+
+# 常驻核心理论基线：只放整体评价必需的共同原则，具体类型细节由知识卡补充。
+CORE_THEORY_BASELINE = (
+    "五行是《黄帝内经》归纳自然与人体功能关系的理论模型，五型占比反映体质倾向，不是疾病分类。"
+    "《素问·六节藏象论》讲“平气”无太过、无不及；"
+    "《素问·生气通天论》讲“阴平阳秘，精神乃治”，理想状态是整体调和。"
+    "五型占比不是健康评分，不是越平均越好，也没有固定最佳比例，低占比不等于需要进补。"
+)
 
 
 def select_knowledge_cards(question: str) -> list[KnowledgeCard]:
@@ -181,9 +159,6 @@ def select_knowledge_cards(question: str) -> list[KnowledgeCard]:
         "五行" in text and "什么" in text
     ):
         add(COMMON_CARD)
-
-    if any(keyword in text for keyword in BALANCE_CARD.keywords):
-        add(BALANCE_CARD)
 
     for card in TYPE_CARDS:
         if any(keyword in text for keyword in card.keywords):

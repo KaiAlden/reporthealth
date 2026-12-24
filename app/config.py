@@ -1,6 +1,9 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.core.limits import DEFAULT_CHAT_HISTORY_MESSAGES, DEFAULT_CHAT_MAX_TOKENS
 
 
 class Settings(BaseSettings):
@@ -28,6 +31,12 @@ class Settings(BaseSettings):
     llm_base_url: str = ""
     llm_api_key: str = ""
     llm_model: str = ""
+    # 追问可选独立快模型；留空沿用 LLM_MODEL。
+    llm_chat_model: str = ""
+    # 追问的输出 token 上限，不限制总览；正文字符上限另由服务层强制。
+    llm_chat_max_tokens: int = Field(default=DEFAULT_CHAT_MAX_TOKENS, ge=64, le=4096)
+    # 追问只带最近这些条历史消息，0 表示不带历史。
+    chat_history_messages: int = Field(default=DEFAULT_CHAT_HISTORY_MESSAGES, ge=0, le=40)
     llm_timeout_seconds: int = 60
 
     @property

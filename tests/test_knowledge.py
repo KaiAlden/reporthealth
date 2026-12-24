@@ -1,4 +1,4 @@
-from app.core.knowledge import select_knowledge_cards
+from app.core.knowledge import CORE_THEORY_BASELINE, select_knowledge_cards
 from app.core.prompt import build_chat_messages, build_overview_messages
 from app.schemas import ReportPayload
 from tests.conftest import SAMPLE_REPORT
@@ -20,10 +20,11 @@ def test_specific_type_synonym_selects_type_card():
     assert card_keys("土型是什么意思？") == ["earth"]
 
 
-def test_balance_question_selects_balance_card():
-    assert card_keys("五行每项越平均越好吗？") == ["balance"]
-    assert card_keys("最好的情况是什么呢？") == ["balance"]
-    assert card_keys("低占比的需要补吗？") == ["balance"]
+def test_balance_principles_are_in_core_baseline_not_duplicate_cards():
+    assert card_keys("五行每项越平均越好吗？") == []
+    assert card_keys("低占比的需要补吗？") == []
+    assert "不是越平均越好" in CORE_THEORY_BASELINE
+    assert "低占比不等于需要进补" in CORE_THEORY_BASELINE
 
 
 def test_unrelated_question_selects_no_card():

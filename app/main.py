@@ -35,7 +35,13 @@ async def lifespan(app: FastAPI):
     app.state.settings = settings
     app.state.redis_store = redis_store
     app.state.mysql_store = mysql_store
-    app.state.interpret_service = InterpretService(repository, llm_client)
+    app.state.interpret_service = InterpretService(
+        repository,
+        llm_client,
+        chat_max_tokens=settings.llm_chat_max_tokens,
+        chat_history_messages=settings.chat_history_messages,
+        chat_model=settings.llm_chat_model.strip() or None,
+    )
     yield
     await redis_store.close()
     await mysql_store.close()

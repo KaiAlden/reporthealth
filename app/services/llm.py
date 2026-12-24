@@ -25,36 +25,37 @@ class LLMClient:
     def _url(self) -> str:
         return self.settings.llm_base_url.rstrip("/") + "/chat/completions"
 
-    async def complete(self, messages: list[dict[str, str]]) -> str:
-        self.ensure_ready()
+    def _payload(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        model: str | None = None,
+        max_tokens: int | None = None,
+    ) -> dict:
+        # 所有服务入口内部都走流式协议，以便达到字数上限时及时关闭上游。
         payload = {
-            "model": self.settings.llm_model,
-            "messages": messages,
-            "stream": False,
-        }
-        try:
-            async with httpx.AsyncClient(timeout=self.settings.llm_timeout_seconds) as client:
-                response = await client.post(self._url(), headers=self._headers(), json=payload)
-                response.raise_for_status()
-                data = response.json()
-        except httpx.HTTPError as exc:
-            raise AppError(502, f"调用模型失败：{exc}") from exc
-
-        try:
-            content = data["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise AppError(502, "模型返回格式异常") from exc
-        if not content or not str(content).strip():
-            raise AppError(502, "模型返回空内容")
-        return str(content).strip()
-
-    async def stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
-        self.ensure_ready()
-        payload = {
-            "model": self.settings.llm_model,
+            "model": model or self.settings.llm_model,
             "messages": messages,
             "stream": True,
         }
+        # 仅在明确传入时发送；总览不传，保持不限制输出 token。
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
+        return payload
+
+    async def stream(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        model: str | None = None,
+        max_tokens: int | None = None,
+    ) -> AsyncIterator[str]:
+        self.ensure_ready()
+        payload = self._payload(
+            messages,
+            model=model,
+            max_tokens=max_tokens,
+        )
         try:
             async with httpx.AsyncClient(timeout=self.settings.llm_timeout_seconds) as client:
                 async with client.stream(

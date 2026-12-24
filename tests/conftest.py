@@ -1,6 +1,11 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.constants import (
+    FALLBACK_REFERENCE,
+    MEDICAL_SAFETY_REFERENCE,
+    PRODUCT_GUIDE_REFERENCE,
+)
 from app.main import app
 from app.schemas import MessageItem, ReportPayload
 from app.services.interpret import InterpretService
@@ -91,19 +96,38 @@ class FakeRepository:
 class FakeLLM:
     def __init__(self):
         self.calls = 0
+        self.requests = []
+        self.next_chat_reply = None
+        self.next_overview_reply = None
+        self.last_yielded = 0
 
-    async def complete(self, messages):
-        self.calls += 1
+    def _reply_text(self, messages):
         last = messages[-1]["content"]
         if "生成总览" in last:
+            if self.next_overview_reply is not None:
+                text = self.next_overview_reply
+                self.next_overview_reply = None
+                return text
             return "这是总览"
+        if self.next_chat_reply is not None:
+            text = self.next_chat_reply
+            self.next_chat_reply = None
+            return text
         if "天气" in last:
-            return "抱歉，我目前只能解读当前这份检测报告相关的问题，暂不支持此类问题。您可以问我体质占比、舌象、总体特征、养护方向或常见表现等内容。"
+            return FALLBACK_REFERENCE
+        if "糖尿病" in last:
+            return MEDICAL_SAFETY_REFERENCE
+        if "还有别的吗" in last:
+            return PRODUCT_GUIDE_REFERENCE
         return f"回答：{last}"
 
-    async def stream(self, messages):
-        text = await self.complete(messages)
+    async def stream(self, messages, **options):
+        self.calls += 1
+        self.requests.append({"messages": messages, "options": options})
+        text = self._reply_text(messages)
+        self.last_yielded = 0
         for char in text:
+            self.last_yielded += 1
             yield char
 
 
@@ -111,8 +135,9 @@ class FakeLLM:
 def client():
     fake_repo = FakeRepository()
     fake_llm = FakeLLM()
-    with TestClient(app) as test_client:
-        test_client.app.state.interpret_service = InterpretService(fake_repo, fake_llm)
-        test_client.fake_repo = fake_repo
-        test_client.fake_llm = fake_llm
-        yield test_client
+    # 不进入 TestClient 的上下文，避免触发 lifespan 连接真实 Redis/MySQL。
+    test_client = TestClient(app)
+    test_client.app.state.interpret_service = InterpretService(fake_repo, fake_llm)
+    test_client.fake_repo = fake_repo
+    test_client.fake_llm = fake_llm
+    yield test_client
